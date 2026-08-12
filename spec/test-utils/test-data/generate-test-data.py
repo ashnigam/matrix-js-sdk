@@ -24,6 +24,7 @@ python -m venv env
 ./env/bin/pip install cryptography canonicaljson base58
 ./env/bin/python generate-test-data.py > index.ts
 """
+from crypto_provider import provider
 
 import base64
 import json
@@ -490,7 +491,8 @@ def encrypt_megolm_key_for_backup(session_data: dict, backup_public_key: x25519.
     # The public half of the ephemeral key, encoded using unpadded base64,
     # becomes the ephemeral property of the session_data.
     ephemeral_keypair = x25519.X25519PrivateKey.from_private_bytes(randbytes(32))
-    shared_secret = ephemeral_keypair.exchange(backup_public_key)
+    # PQC_PEER_CONTRACT: transmit `ciphertext` (ML-KEM ciphertext; size set by crypto_policy.KEM_ALGORITHM, e.g. ML-KEM-768 = 1088 bytes) to the peer over your existing public-key channel. The peer (responder) must publish an ML-KEM public key and call provider.kex_responder_secret(its_private_key, ciphertext) to derive the same `shared_secret`. Frozen wire format: an ML-KEM ciphertext sized per crypto_policy.KEM_ALGORITHM. Changing KEM_ALGORITHM changes the wire size — coordinate the switch with the peer. Changing KEM_ALGORITHM changes the wire size — coordinate the switch with the peer. Changing KEM_ALGORITHM changes the wire size — coordinate the switch with the peer. Changing KEM_ALGORITHM changes the wire size — coordinate the switch with the peer. See https://qryptive.ai/docs/kem-migration
+    ciphertext, shared_secret = provider.kex_initiator(backup_public_key)
     ephemeral = encode_base64(ephemeral_keypair.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw))
 
     # Using the shared secret, generate 80 bytes by performing an HKDF using SHA-256 as the hash,
